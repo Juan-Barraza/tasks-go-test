@@ -1,0 +1,48 @@
+
+services:
+
+  postgrestdb:
+    image: postgres:15-alpine
+    container_name: postgresDB
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: tasksdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks:
+      - taskNet
+    
+
+  apptask:
+    build: .
+    container_name: taskApp
+    ports:
+      - "8080:8000"
+    environment:
+      DB_HOST: postgrestDB
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: 123456
+      DB_NAME: tasksdb
+    depends_on:
+      postgrestdb:
+        condition: service_healthy
+    networks:
+      - taskNet
+  
+
+volumes:
+  postgres_data:
+
+
+networks:
+  taskNet:
+    driver: bridge
